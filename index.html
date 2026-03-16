@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentHub — Student Services Portal</title>
+    <meta name="description"
+        content="Submit concerns, book appointments, and ask inquiries — all from one unified student services platform.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="landing.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Ambient orbs -->
+    <div class="landing-orb orb1"></div>
+    <div class="landing-orb orb2"></div>
+    <div class="landing-orb orb3"></div>
+    <div class="landing-orb orb4"></div>
+
+    <!-- ── NAV ── -->
+    <nav class="landing-nav">
+        <a class="logo" href="index.html">
+            <div class="logo-icon"><i data-lucide="graduation-cap" class="icon-logo"></i></div>
+            Student<span>Hub</span>
+        </a>
+        <div class="nav-btns">
+            <a href="login.html" class="btn btn-ghost">Login</a>
+            <a href="register.html" class="btn btn-primary" style="text-decoration:none">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- ── HERO ── -->
+    <section class="hero">
+        <div class="hero-tag reveal">
+            <span class="hero-tag-dot"></span>
+            STUDENT SERVICES PORTAL
+        </div>
+        <h1 class="reveal reveal-delay-1">Your Campus,<br>Your Voice,<br>Your Way.</h1>
+        <p class="reveal reveal-delay-2">Submit concerns, book appointments, and ask inquiries — all from one unified
+            platform built for students.</p>
+        <div class="hero-actions reveal reveal-delay-3">
+            <a href="register.html" class="btn btn-primary btn-lg" role="button">
+                Get Started &nbsp;<i data-lucide="arrow-right" style="width:17px;height:17px"></i>
+            </a>
+            <a href="login.html" class="btn btn-secondary btn-lg" role="button">Sign In</a>
+        </div>
+    </section>
+
+    <!-- ── STATS BAR ── -->
+    <div class="stats-bar">
+        <div class="stat-pill reveal reveal-delay-1">
+            <div class="stat-num">...</div>
+            <div class="stat-label">Registered Students</div>
+        </div>
+        <div class="stat-pill reveal reveal-delay-2">
+            <div class="stat-num">...</div>
+            <div class="stat-label">Requests Handled</div>
+        </div>
+        <div class="stat-pill reveal reveal-delay-3">
+            <div class="stat-num">...</div>
+            <div class="stat-label">Resolution Rate</div>
+        </div>
+    </div>
+
+    <!-- ── INFO CARDS ── -->
+    <div class="info-cards">
+        <a class="info-card ic-blue reveal reveal-delay-1" href="register.html">
+            <div class="info-card-icon"><i data-lucide="alert-triangle" class="icon-card"></i></div>
+            <h3>Submit a Concern</h3>
+            <p>Flag academic, financial, or personal issues and get timely resolution from the appropriate department.
+            </p>
+            <div class="arrow">Get Help <i data-lucide="arrow-right" style="width:14px;height:14px"></i></div>
+        </a>
+        <a class="info-card ic-purple reveal reveal-delay-2" href="register.html">
+            <div class="info-card-icon"><i data-lucide="calendar" class="icon-card"></i></div>
+            <h3>Book an Appointment</h3>
+            <p>Schedule a consultation with faculty, guidance counselors, or office staff at your preferred time.</p>
+            <div class="arrow">Book Now <i data-lucide="arrow-right" style="width:14px;height:14px"></i></div>
+        </a>
+        <a class="info-card ic-cyan reveal reveal-delay-3" href="register.html">
+            <div class="info-card-icon"><i data-lucide="message-circle" class="icon-card"></i></div>
+            <h3>Ask an Inquiry</h3>
+            <p>Have a question about enrollment, grades, or policies? Send it in and get a direct response.</p>
+            <div class="arrow">Ask Away <i data-lucide="arrow-right" style="width:14px;height:14px"></i></div>
+        </a>
+    </div>
+
+    <!-- ── HOW IT WORKS ── -->
+    <section class="how-it-works">
+        <div class="section-label reveal">
+            <span class="section-eyebrow">
+                <i data-lucide="zap" style="width:12px;height:12px"></i> HOW IT WORKS
+            </span>
+            <h2 class="section-title">Simple. Fast. Effective.</h2>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card reveal reveal-delay-1">
+                <div class="step-number">01</div>
+                <h4>Create Your Account</h4>
+                <p>Register using your student number and university email to gain access to all services.</p>
+            </div>
+            <div class="step-card reveal reveal-delay-2">
+                <div class="step-number">02</div>
+                <h4>Submit Your Request</h4>
+                <p>Choose between a concern, appointment booking, or inquiry — and fill in the details.</p>
+            </div>
+            <div class="step-card reveal reveal-delay-3">
+                <div class="step-number">03</div>
+                <h4>Track in Real-Time</h4>
+                <p>Receive status updates as your request is reviewed and resolved by the appropriate office.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="landing-footer">
+        <div class="footer-brand">
+            <a class="logo" href="index.html" style="margin-bottom:4px">
+                <div class="logo-icon"><i data-lucide="graduation-cap" class="icon-logo"></i></div>
+                Student<span>Hub</span>
+            </a>
+            <p class="footer-tagline">Your unified campus services platform, designed to make student life easier.</p>
+        </div>
+        <div class="footer-info">
+            <p><strong>Office Hours</strong></p>
+            <p>Monday – Friday &nbsp;|&nbsp; 8:00 AM – 5:00 PM</p>
+            <p>Saturday &nbsp;|&nbsp; 8:00 AM – 12:00 NN</p>
+        </div>
+        <div class="footer-contact">
+            <p><i data-lucide="mail" class="icon-inline"></i> <a
+                    href="mailto:canetejoana0@gmail.com">canetejoana0@gmail.com</a></p>
+            <p><i data-lucide="phone" class="icon-inline"></i> 09124033581</p>
+            <p class="footer-copyright">© 2025 StudentHub. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="supabase-config.js"></script>
+    <script src="landing-script.js"></script>
+    <script>
+        lucide.createIcons();
+
+        // Scroll Reveal
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('revealed');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+
+</html>

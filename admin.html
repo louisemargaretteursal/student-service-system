@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — StudentHub</title>
+    <meta name="description" content="StudentHub Admin Dashboard for managing student service requests.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="topbar-logo">
+                <div class="logo-icon" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">
+                    <i data-lucide="shield" class="icon-logo"></i>
+                </div>
+                Student<span style="color:var(--accent2)">Hub</span>
+                <span
+                    style="font-size:10px;font-weight:700;color:var(--accent2);background:rgba(99,102,241,0.15);padding:2px 8px;border-radius:10px;margin-left:4px">ADMIN</span>
+            </div>
+            <div class="topbar-title"><span id="admin-topbar-title">Dashboard</span></div>
+            <div class="topbar-right">
+                <div class="profile-chip" onclick="toggleAdminProfile()" id="admin-profile-trigger">
+                    <div class="avatar" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);"
+                        id="admin-avatar">AD</div>
+                    <div>
+                        <div class="profile-name" id="admin-name">Administrator</div>
+                        <div class="profile-year" style="color:var(--accent2)">Admin</div>
+                    </div>
+                    <span style="color:var(--text3);font-size:10px"><i data-lucide="chevron-down"
+                            class="icon-xs"></i></span>
+                    <div class="profile-dropdown hidden" id="admin-profile-dropdown">
+                        <div class="dd-item" onclick="event.stopPropagation(); showAdminPage('dashboard')"><i
+                                data-lucide="home" class="icon-xs"></i> Dashboard
+                        </div>
+                        <div class="dd-item" onclick="event.stopPropagation(); showAdminPage('settings')"><i
+                                data-lucide="settings" class="icon-xs"></i> Settings
+                        </div>
+                        <div class="dd-divider"></div>
+                        <div class="dd-item danger" onclick="event.stopPropagation(); adminLogout()"><i
+                                data-lucide="power" class="icon-xs"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-label">Main</div>
+                <div class="nav-item active" id="anav-dashboard" onclick="showAdminPage('dashboard')">
+                    <span class="icon"><i data-lucide="bar-chart-2" class="icon-sm"></i></span> Dashboard
+                </div>
+                <div class="nav-item" id="anav-inbox" onclick="showAdminPage('inbox')">
+                    <span class="icon"><i data-lucide="inbox" class="icon-sm"></i></span> Requests Inbox
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-label">Manage</div>
+                <div class="nav-item" id="anav-users" onclick="showAdminPage('users')">
+                    <span class="icon"><i data-lucide="users" class="icon-sm"></i></span> Users
+                </div>
+                <div class="nav-item" id="anav-settings" onclick="showAdminPage('settings')">
+                    <span class="icon"><i data-lucide="settings" class="icon-sm"></i></span> Settings
+                </div>
+            </div>
+            <div class="sidebar-bottom">
+                <div class="nav-item" onclick="adminLogout()">
+                    <span class="icon"><i data-lucide="power" class="icon-sm"></i></span> Logout
+                </div>
+            </div>
+        </nav>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- ── DASHBOARD ── -->
+            <div id="admin-dashboard" class="app-section">
+                <div class="page-header">
+                    <h1>Admin Dashboard</h1>
+                    <p>Overview of all student service requests.</p>
+                </div>
+
+                <div class="admin-tiles">
+                    <div class="admin-tile t-pending">
+                        <div class="tile-label">Pending</div>
+                        <div class="tile-num" id="at-pending">0</div>
+                        <div class="tile-sub">Awaiting review</div>
+                    </div>
+                    <div class="admin-tile t-progress">
+                        <div class="tile-label">In Progress</div>
+                        <div class="tile-num" id="at-progress">0</div>
+                        <div class="tile-sub">Being handled</div>
+                    </div>
+                    <div class="admin-tile t-resolved">
+                        <div class="tile-label">Resolved</div>
+                        <div class="tile-num" id="at-resolved">0</div>
+                        <div class="tile-sub">Completed</div>
+                    </div>
+                    <div class="admin-tile t-rejected">
+                        <div class="tile-label">Rejected</div>
+                        <div class="tile-num" id="at-rejected">0</div>
+                        <div class="tile-sub">Not processed</div>
+                    </div>
+                </div>
+
+                <div class="admin-stats-row">
+                    <div class="admin-stat-card">
+                        <div class="stat-value" id="at-today">0</div>
+                        <div class="stat-desc">Created today</div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="stat-value" id="at-week">0</div>
+                        <div class="stat-desc">Last 7 days</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>Requests by Type</h3>
+                        <canvas id="chart-type" height="220"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Requests Over Time (Last 7 Days)</h3>
+                        <canvas id="chart-time" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── REQUESTS INBOX ── -->
+            <div id="admin-inbox" class="app-section hidden">
+                <div class="page-header">
+                    <h1>Requests Inbox</h1>
+                    <p>Manage all student service requests.</p>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="Search by student, subject…" id="admin-search"
+                            oninput="loadInbox()">
+                    </div>
+                    <select class="btn btn-secondary filter-select" id="admin-filter-status" onchange="loadInbox()"
+                        style="padding:10px 14px">
+                        <option value="">All Status</option>
+                        <option>Pending</option>
+                        <option>In Progress</option>
+                        <option>Resolved</option>
+                        <option>Rejected</option>
+                    </select>
+                    <select class="btn btn-secondary filter-select" id="admin-filter-type" onchange="loadInbox()"
+                        style="padding:10px 14px">
+                        <option value="">All Types</option>
+                        <option>Concern</option>
+                        <option>Appointment</option>
+                        <option>Inquiry</option>
+                    </select>
+                    <input type="date" id="admin-filter-from" class="btn btn-secondary"
+                        style="padding:10px 14px;color:var(--text)" onchange="loadInbox()">
+                    <input type="date" id="admin-filter-to" class="btn btn-secondary"
+                        style="padding:10px 14px;color:var(--text)" onchange="loadInbox()">
+                    <select class="btn btn-secondary" id="admin-sort" onchange="loadInbox()" style="padding:10px 14px">
+                        <option value="newest">Newest</option>
+                        <option value="oldest">Oldest</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="exportCSV()"><i data-lucide="download"
+                            class="icon-xs"></i> Export CSV</button>
+                </div>
+
+                <div class="bulk-bar" id="bulk-bar">
+                    <span id="bulk-count">0</span> selected
+                    <button class="btn btn-sm" style="background:var(--accent);color:#fff"
+                        onclick="bulkAction('In Progress')"><i data-lucide="arrow-right" class="icon-xs"></i> Mark In
+                        Progress</button>
+                    <button class="btn btn-sm" style="background:var(--green);color:#fff"
+                        onclick="bulkAction('Resolved')"><i data-lucide="check" class="icon-xs"></i> Resolve</button>
+                    <button class="btn btn-ghost btn-sm" onclick="clearBulk()"><i data-lucide="x" class="icon-xs"></i>
+                        Cancel</button>
+                </div>
+
+                <div class="requests-table">
+                    <div class="admin-table-head">
+                        <div><input type="checkbox" id="select-all" onchange="toggleSelectAll()"></div>
+                        <div>#</div>
+                        <div>Student</div>
+                        <div>Student No.</div>
+                        <div>Year</div>
+                        <div>Type</div>
+                        <div>Subject</div>
+                        <div>Status</div>
+                        <div>Created</div>
+                        <div>Updated</div>
+                        <div>Actions</div>
+                    </div>
+                    <div id="admin-inbox-body">
+                        <!-- dynamically rendered -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── REQUEST DETAIL ── -->
+            <div id="admin-detail" class="app-section hidden">
+                <div class="page-header">
+                    <div class="breadcrumb">
+                        <span onclick="showAdminPage('inbox')">Inbox</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span id="adet-subject-crumb">Request</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <h1 id="adet-subject">Request Subject</h1>
+                        <span class="badge" id="adet-status-badge"></span>
+                    </div>
+                </div>
+
+                <div class="admin-detail-grid">
+                    <div>
+                        <!-- Student Info -->
+                        <div class="student-info-card">
+                            <h4>Student Information</h4>
+                            <div class="student-info-row">
+                                <span class="label">Name</span>
+                                <span class="value" id="adet-student-name">—</span>
+                            </div>
+                            <div class="student-info-row">
+                                <span class="label">Student No.</span>
+                                <span class="value" id="adet-student-no">—</span>
+                            </div>
+                            <div class="student-info-row">
+                                <span class="label">Year Level</span>
+                                <span class="value" id="adet-student-year">—</span>
+                            </div>
+                            <div class="student-info-row">
+                                <span class="label">Email</span>
+                                <span class="value" id="adet-student-email">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Request Info -->
+                        <div class="card request-info-card">
+                            <div class="info-row"><span class="key">Type</span><span class="val" id="adet-type">—</span>
+                            </div>
+                            <div class="info-row"><span class="key">Category</span><span class="val"
+                                    id="adet-category">—</span></div>
+                            <div class="info-row"><span class="key">Status</span><span class="val"
+                                    id="adet-status">—</span></div>
+                            <div class="info-row"><span class="key">Created</span><span class="val"
+                                    id="adet-created">—</span></div>
+                            <div class="info-row"><span class="key">Last Updated</span><span class="val"
+                                    id="adet-updated">—</span></div>
+                            <div class="info-row" id="adet-appt-row" style="display:none">
+                                <span class="key">Appointment</span>
+                                <span class="val" id="adet-appt-info">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Student Message -->
+                        <div class="card message-card">
+                            <div
+                                style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">
+                                Student Message</div>
+                            <div class="message-content" id="adet-desc">—</div>
+                        </div>
+
+                        <!-- Audit Log -->
+                        <div class="card" style="margin-top:20px">
+                            <div style="font-size:14px;font-weight:700;margin-bottom:16px">Audit Log</div>
+                            <div class="audit-log" id="adet-audit">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Tools Panel -->
+                    <div>
+                        <div class="admin-tools">
+                            <h3><i data-lucide="settings-2" class="icon-sm"></i> Admin Tools</h3>
+
+                            <div class="quick-status-btns">
+                                <button class="btn btn-sm" style="background:var(--accent2);color:#fff"
+                                    onclick="quickStatus('In Progress')"><i data-lucide="arrow-right"
+                                        class="icon-xs"></i> In Progress</button>
+                                <button class="btn btn-sm" style="background:var(--green);color:#fff"
+                                    onclick="quickStatus('Resolved')"><i data-lucide="check" class="icon-xs"></i>
+                                    Resolve</button>
+                                <button class="btn btn-sm" style="background:var(--red);color:#fff"
+                                    onclick="quickStatus('Rejected')"><i data-lucide="x" class="icon-xs"></i>
+                                    Reject</button>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="adet-status-select">
+                                    <option>Pending</option>
+                                    <option>In Progress</option>
+                                    <option>Resolved</option>
+                                    <option>Rejected</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Admin Note</label>
+                                <textarea id="adet-note" rows="4" placeholder="Add a note (required when rejecting)…"
+                                    style="width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:14px;resize:vertical"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Response Template</label>
+                                <select id="adet-template" onchange="applyTemplate()">
+                                    <option value="">Select a template…</option>
+                                </select>
+                            </div>
+
+                            <button class="btn btn-primary" style="width:100%;justify-content:center"
+                                onclick="saveAdminChanges()"><i data-lucide="save" class="icon-xs"></i> Save
+                                Changes</button>
+
+                            <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px">
+                                <button class="btn btn-danger btn-sm" style="width:100%;justify-content:center"
+                                    onclick="openAdminDeleteModal()"><i data-lucide="trash-2" class="icon-xs"></i>
+                                    Delete Request</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── USERS LIST ── -->
+            <div id="admin-users" class="app-section hidden">
+                <div class="page-header">
+                    <h1>Users</h1>
+                    <p>View and manage all registered student accounts.</p>
+                </div>
+
+                <!-- Stats row -->
+                <div class="users-stats-row">
+                    <div class="users-stat-card">
+                        <div class="users-stat-icon" style="background:rgba(99,102,241,0.12);color:#6366f1"><i
+                                data-lucide="users" class="icon-sm"></i></div>
+                        <div>
+                            <div class="users-stat-num" id="us-total">0</div>
+                            <div class="users-stat-label">Total Students</div>
+                        </div>
+                    </div>
+                    <div class="users-stat-card">
+                        <div class="users-stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i
+                                data-lucide="user-check" class="icon-sm"></i></div>
+                        <div>
+                            <div class="users-stat-num" id="us-active">0</div>
+                            <div class="users-stat-label">Confirmed Accounts</div>
+                        </div>
+                    </div>
+                    <div class="users-stat-card">
+                        <div class="users-stat-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i
+                                data-lucide="clock" class="icon-sm"></i></div>
+                        <div>
+                            <div class="users-stat-num" id="us-new">0</div>
+                            <div class="users-stat-label">New This Week</div>
+                        </div>
+                    </div>
+                    <div class="users-stat-card">
+                        <div class="users-stat-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i
+                                data-lucide="shield" class="icon-sm"></i></div>
+                        <div>
+                            <div class="users-stat-num" id="us-admins">0</div>
+                            <div class="users-stat-label">Admin Accounts</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-bar" style="margin-bottom:16px">
+                    <div class="search-box">
+                        <span class="search-icon"><i data-lucide="search" class="icon-sm"
+                                style="color:var(--text3)"></i></span>
+                        <input type="text" placeholder="Search by name, student no., email…" id="users-search"
+                            oninput="loadUsers()">
+                    </div>
+                    <select class="btn btn-secondary filter-select" id="users-filter-role" onchange="loadUsers()"
+                        style="padding:10px 14px">
+                        <option value="">All Roles</option>
+                        <option value="student">Student</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <select class="btn btn-secondary filter-select" id="users-filter-year" onchange="loadUsers()"
+                        style="padding:10px 14px">
+                        <option value="">All Year Levels</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+                </div>
+
+                <!-- Table -->
+                <div class="requests-table">
+                    <div class="users-table-head">
+                        <div>#</div>
+                        <div>Avatar</div>
+                        <div>Full Name</div>
+                        <div>Student No.</div>
+                        <div>Year Level</div>
+                        <div>Email</div>
+                        <div>Role</div>
+                        <div>Requests</div>
+                        <div>Joined</div>
+                        <div>Actions</div>
+                    </div>
+                    <div id="users-table-body">
+                        <!-- dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="users-pagination" id="users-pagination"></div>
+            </div>
+
+            <!-- ── USER DETAIL MODAL ── -->
+            <div class="modal-overlay hidden" id="user-detail-modal">
+                <div class="modal" style="max-width:560px;width:100%">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+                        <h2 style="font-size:16px;margin:0;display:flex;align-items:center;gap:8px"><i
+                                data-lucide="user" class="icon-sm"></i> User Details</h2>
+                        <button class="btn btn-ghost btn-sm" onclick="closeUserDetailModal()"><i data-lucide="x"
+                                class="icon-sm"></i></button>
+                    </div>
+                    <div class="user-modal-profile">
+                        <div class="user-modal-avatar" id="umd-avatar">?</div>
+                        <div>
+                            <div class="user-modal-name" id="umd-name">—</div>
+                            <div class="user-modal-role" id="umd-role-badge">student</div>
+                        </div>
+                    </div>
+                    <div class="user-modal-grid">
+                        <div class="info-row"><span class="key">Student No.</span><span class="val"
+                                id="umd-student-no">—</span></div>
+                        <div class="info-row"><span class="key">Year Level</span><span class="val"
+                                id="umd-year">—</span></div>
+                        <div class="info-row"><span class="key">Email</span><span class="val" id="umd-email">—</span>
+                        </div>
+                        <div class="info-row"><span class="key">Role</span><span class="val" id="umd-role">—</span>
+                        </div>
+                        <div class="info-row"><span class="key">Joined</span><span class="val" id="umd-joined">—</span>
+                        </div>
+                        <div class="info-row" style="border-bottom:none"><span class="key">Total Requests</span><span
+                                class="val" id="umd-requests">—</span></div>
+                    </div>
+                    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+                        <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--text2)">Recent
+                            Requests</div>
+                        <div id="umd-recent-requests" style="font-size:13px;color:var(--text3)">Loading…</div>
+                    </div>
+                    <div class="modal-actions" style="margin-top:20px">
+                        <button class="btn btn-secondary" onclick="closeUserDetailModal()">Close</button>
+                        <button class="btn btn-danger btn-sm" id="umd-delete-btn" onclick="openUserDeleteFromModal()"><i
+                                data-lucide="trash-2" class="icon-xs"></i> Delete User</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── USER DELETE MODAL ── -->
+            <div class="modal-overlay hidden" id="user-delete-modal">
+                <div class="modal">
+                    <h2><i data-lucide="trash-2" class="icon-md" style="vertical-align:middle"></i> Delete User?</h2>
+                    <p id="user-del-info" style="color:var(--text3);font-size:13px;margin-bottom:16px">This will
+                        permanently delete the user profile. This cannot be undone.</p>
+                    <div class="delete-confirm-input">
+                        <label>Type <code>DELETE</code> to confirm</label>
+                        <input type="text" id="user-del-confirm" placeholder="DELETE" oninput="checkUserDeleteConfirm()"
+                            style="width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:14px">
+                    </div>
+                    <label class="check-label" style="margin-bottom:16px">
+                        <input type="checkbox" id="user-del-check" onchange="checkUserDeleteConfirm()">
+                        I understand this will permanently delete this user's data
+                    </label>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" onclick="closeUserDeleteModal()">Cancel</button>
+                        <button class="btn btn-danger" id="user-del-btn" disabled onclick="confirmUserDelete()">Delete
+                            User</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── SETTINGS ── -->
+            <div id="admin-settings" class="app-section hidden">
+                <div class="page-header">
+                    <h1>Settings</h1>
+                    <p>Manage categories, appointment slots, and response templates.</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Admin Profile -->
+                    <div class="settings-card" style="grid-column: 1 / -1;">
+                        <h3><i data-lucide="user" class="icon-sm" style="vertical-align:middle"></i> Admin Profile</h3>
+                        <div
+                            style="display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start;margin-top:16px;flex-wrap:wrap">
+
+                            <!-- Avatar upload -->
+                            <div style="text-align:center">
+                                <div class="avatar-upload-wrap"
+                                    onclick="document.getElementById('admin-avatar-input').click()"
+                                    title="Click to change photo" style="margin-bottom:8px">
+                                    <div class="profile-avatar-lg" id="admin-avatar-lg"
+                                        style="width:80px;height:80px;font-size:28px;border-radius:16px;background:linear-gradient(135deg,#8b5cf6,#6366f1);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;">
+                                        AD</div>
+                                    <img id="admin-avatar-lg-img" src="" alt="Admin photo"
+                                        style="display:none;width:80px;height:80px;border-radius:16px;object-fit:cover;box-shadow:0 8px 20px rgba(99,102,241,0.3);">
+                                    <div class="avatar-upload-overlay" style="border-radius:16px"><i
+                                            data-lucide="camera" class="icon-md"></i></div>
+                                    <input type="file" id="admin-avatar-input"
+                                        accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none"
+                                        onchange="uploadAdminAvatar(this)">
+                                </div>
+                                <div style="font-size:11px;color:var(--text3)">Click to change</div>
+                            </div>
+
+                            <!-- Info + password -->
+                            <div>
+                                <div style="margin-bottom:16px">
+                                    <div class="info-row"><span class="key">Name</span><span class="val"
+                                            id="admin-profile-name">—</span></div>
+                                    <div class="info-row" style="border-bottom:none"><span class="key">Email</span><span
+                                            class="val" id="admin-profile-email">—</span></div>
+                                </div>
+                                <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text2)">Change
+                                    Password</div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+                                    <div class="input-wrapper">
+                                        <input type="password" id="admin-new-pass" placeholder="New password">
+                                        <button class="input-icon" type="button"
+                                            onclick="togglePwField('admin-new-pass',this)"><i data-lucide="eye"
+                                                class="icon-sm"></i></button>
+                                    </div>
+                                    <div class="input-wrapper">
+                                        <input type="password" id="admin-confirm-pass"
+                                            placeholder="Confirm new password">
+                                        <button class="input-icon" type="button"
+                                            onclick="togglePwField('admin-confirm-pass',this)"><i data-lucide="eye"
+                                                class="icon-sm"></i></button>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary btn-sm" onclick="changeAdminPassword()">Update Password
+                                    →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="settings-card">
+                        <h3><i data-lucide="folder" class="icon-sm" style="vertical-align:middle"></i> Categories</h3>
+                        <div id="settings-categories"><!-- rendered --></div>
+                        <div class="settings-add">
+                            <input type="text" id="new-category" placeholder="New category name…">
+                            <button class="btn btn-primary btn-sm" onclick="addCategory()">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Appointment Slots -->
+                    <div class="settings-card">
+                        <h3><i data-lucide="calendar" class="icon-sm" style="vertical-align:middle"></i> Appointment
+                            Slots</h3>
+                        <div id="settings-slots"><!-- rendered --></div>
+                        <div class="settings-add" style="flex-wrap:wrap;gap:8px">
+                            <select id="new-slot-day"
+                                style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:13px">
+                                <option>Monday</option>
+                                <option>Tuesday</option>
+                                <option>Wednesday</option>
+                                <option>Thursday</option>
+                                <option>Friday</option>
+                                <option>Saturday</option>
+                            </select>
+                            <input type="text" id="new-slot-start" placeholder="Start (e.g. 8:00 AM)"
+                                style="width:120px">
+                            <input type="text" id="new-slot-end" placeholder="End (e.g. 12:00 PM)" style="width:120px">
+                            <button class="btn btn-primary btn-sm" onclick="addSlot()">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Response Templates -->
+                    <div class="settings-card" style="grid-column: 1 / -1;">
+                        <h3><i data-lucide="file-text" class="icon-sm" style="vertical-align:middle"></i> Response
+                            Templates</h3>
+                        <div id="settings-templates"><!-- rendered --></div>
+                        <div style="margin-top:12px">
+                            <div class="form-group">
+                                <input type="text" id="new-tmpl-title" placeholder="Template title…"
+                                    style="margin-bottom:8px;width:100%;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:13px">
+                                <textarea id="new-tmpl-content" rows="2" placeholder="Template content…"
+                                    style="width:100%;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:13px;resize:vertical"></textarea>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="addTemplate()">Add Template</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card" style="grid-column: 1 / -1;">
+                        <h3><i data-lucide="megaphone" class="icon-sm" style="vertical-align:middle"></i> Announcements</h3>
+                        <p style="font-size:13px;color:var(--text3);margin-bottom:16px">Post important school updates for students and manage published announcements.</p>
+
+                        <div class="announcement-editor">
+                            <div class="form-group">
+                                <label>Title</label>
+                                <input type="text" id="ann-title" placeholder="Announcement title">
+                            </div>
+                            <div class="form-group" style="margin-bottom:12px">
+                                <label>Content</label>
+                                <textarea id="ann-content" rows="4" placeholder="Write the full announcement here…"
+                                    style="width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:14px;resize:vertical"></textarea>
+                            </div>
+                            <div class="announcement-editor-row">
+                                <label class="check-label"><input type="checkbox" id="ann-pinned"> Pin announcement</label>
+                                <label class="check-label"><input type="checkbox" id="ann-published" checked> Publish immediately</label>
+                            </div>
+                            <div class="announcement-actions">
+                                <button class="btn btn-primary btn-sm" id="ann-save-btn" onclick="saveAnnouncement()">Post Announcement</button>
+                                <button class="btn btn-ghost btn-sm" id="ann-reset-btn" onclick="resetAnnouncementForm()">Clear</button>
+                            </div>
+                        </div>
+
+                        <div id="settings-announcements" class="announcement-admin-list"><!-- rendered --></div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- DELETE MODAL -->
+    <div class="modal-overlay hidden" id="admin-delete-modal">
+        <div class="modal">
+            <h2><i data-lucide="trash-2" class="icon-md" style="vertical-align:middle"></i> Delete Request?</h2>
+            <p id="admin-del-info">This action cannot be undone.</p>
+            <div class="form-group" style="margin-bottom:12px">
+                <label>Reason for deletion</label>
+                <select class="reason-select" id="admin-del-reason">
+                    <option value="">Select reason…</option>
+                    <option>Spam</option>
+                    <option>Duplicate</option>
+                    <option>Invalid info</option>
+                    <option>Other</option>
+                </select>
+            </div>
+            <div class="delete-confirm-input">
+                <label>Type <code>DELETE</code> to confirm</label>
+                <input type="text" id="admin-del-confirm" placeholder="DELETE" oninput="checkAdminDeleteConfirm()"
+                    style="width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Sora',sans-serif;font-size:14px">
+            </div>
+            <label class="check-label" style="margin-bottom:16px">
+                <input type="checkbox" id="admin-del-check" onchange="checkAdminDeleteConfirm()">
+                I understand this will permanently remove the request
+            </label>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeAdminDeleteModal()">Cancel</button>
+                <button class="btn btn-danger" id="admin-del-btn" disabled onclick="confirmAdminDelete()">Delete
+                    Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" style="
+        position:fixed;bottom:24px;right:24px;z-index:9999;
+        background:var(--surface);border:1px solid var(--border);
+        border-radius:var(--radius-sm);padding:12px 20px;
+        font-size:13px;font-weight:600;color:var(--text);
+        box-shadow:var(--shadow);transform:translateY(80px);
+        transition:transform 0.3s;display:flex;align-items:center;gap:10px;
+    "></div>
+
+    <script src="supabase-config.js"></script>
+    <script src="admin.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>

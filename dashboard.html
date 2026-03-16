@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentHub — Dashboard</title>
+    <meta name="description" content="Manage your student service requests, appointments, and inquiries.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- ── TOPBAR ── -->
+        <header class="topbar">
+            <div class="topbar-logo">
+                <div class="logo-icon"><i data-lucide="graduation-cap" class="icon-logo"></i></div>
+                Student<span style="color:var(--accent)">Hub</span>
+            </div>
+            <div class="topbar-title"><span id="topbar-page-name">Dashboard</span></div>
+            <div class="topbar-right">
+
+                <!-- Notifications -->
+                <div style="position:relative">
+                    <div class="notif-btn" onclick="toggleNotif()" id="notif-trigger">
+                        <i data-lucide="bell" class="icon-md"></i>
+                        <div class="notif-dot" style="display:none"></div>
+                    </div>
+                    <div class="notif-panel hidden" id="notif-panel">
+                        <div class="notif-head">
+                            <h3>Notifications</h3>
+                            <button class="btn btn-ghost btn-sm">Mark all read</button>
+                        </div>
+                        <!-- notifications rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Profile chip -->
+                <div class="profile-chip" onclick="toggleProfile()" id="profile-trigger">
+                    <div class="avatar" id="user-avatar">--</div>
+                    <div>
+                        <div class="profile-name" id="user-name">Loading…</div>
+                        <div class="profile-year" id="user-year"></div>
+                    </div>
+                    <span style="color:var(--text3);font-size:10px"><i data-lucide="chevron-down"
+                            class="icon-xs"></i></span>
+                    <div class="profile-dropdown hidden" id="profile-dropdown">
+                        <div class="dd-item" onclick="event.stopPropagation(); showAppPage('dashboard')"><i
+                                data-lucide="home" class="icon-xs"></i> Dashboard
+                        </div>
+                        <div class="dd-item" onclick="event.stopPropagation(); showAppPage('profile')"><i
+                                data-lucide="user" class="icon-xs"></i> My Profile
+                        </div>
+                        <div class="dd-divider"></div>
+                        <div class="dd-item danger" onclick="event.stopPropagation(); doLogout()"><i data-lucide="power"
+                                class="icon-xs"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ── SIDEBAR ── -->
+        <nav class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-label">Main</div>
+                <div class="nav-item active" id="nav-dashboard" onclick="showAppPage('dashboard')">
+                    <span class="icon"><i data-lucide="home" class="icon-sm"></i></span> Dashboard
+                </div>
+                <div class="nav-item" id="nav-requests" onclick="showAppPage('requests')">
+                    <span class="icon"><i data-lucide="clipboard-list" class="icon-sm"></i></span> My Requests
+                </div>
+                <div class="nav-item" id="nav-create" onclick="showAppPage('create')">
+                    <span class="icon"><i data-lucide="pencil" class="icon-sm"></i></span> New Request
+                </div>
+                <div class="nav-item" id="nav-profile" onclick="showAppPage('profile')">
+                    <span class="icon"><i data-lucide="user" class="icon-sm"></i></span> My Profile
+                </div>
+            </div>
+            <div class="sidebar-bottom">
+                <div class="nav-item" onclick="doLogout()">
+                    <span class="icon"><i data-lucide="power" class="icon-sm"></i></span> Logout
+                </div>
+            </div>
+        </nav>
+
+        <!-- ── MAIN CONTENT ── -->
+        <main class="main-content">
+
+            <!-- ══ DASHBOARD ══ -->
+            <div id="app-dashboard" class="app-section">
+                <div class="page-header">
+                    <h1>Good morning, Student 👋</h1>
+                    <p>Here's an overview of your student service requests.</p>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="qa-card" onclick="showAppPage('create'); setTab('concern')">
+                        <span class="qa-icon"><i data-lucide="alert-triangle" class="icon-qa"></i></span>
+                        <h3>Submit a Concern</h3>
+                        <p>Report an issue to the appropriate office</p>
+                    </div>
+                    <div class="qa-card" onclick="showAppPage('create'); setTab('appointment')">
+                        <span class="qa-icon"><i data-lucide="calendar" class="icon-qa"></i></span>
+                        <h3>Book Appointment</h3>
+                        <p>Schedule a consultation or meeting</p>
+                    </div>
+                    <div class="qa-card" onclick="showAppPage('create'); setTab('inquiry')">
+                        <span class="qa-icon"><i data-lucide="message-circle" class="icon-qa"></i></span>
+                        <h3>Ask an Inquiry</h3>
+                        <p>Send a question to the office</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card s-pending">
+                        <div class="stat-card-icon"><i data-lucide="clock" style="width:20px;height:20px"></i></div>
+                        <div class="s-label">Pending</div>
+                        <div class="s-num" id="stat-pending">–</div>
+                        <div class="s-sub">Awaiting review</div>
+                    </div>
+                    <div class="stat-card s-progress">
+                        <div class="stat-card-icon"><i data-lucide="loader" style="width:20px;height:20px"></i></div>
+                        <div class="s-label">In Progress</div>
+                        <div class="s-num" id="stat-progress">–</div>
+                        <div class="s-sub">Being handled</div>
+                    </div>
+                    <div class="stat-card s-resolved">
+                        <div class="stat-card-icon"><i data-lucide="check-circle" style="width:20px;height:20px"></i>
+                        </div>
+                        <div class="s-label">Resolved</div>
+                        <div class="s-num" id="stat-resolved">–</div>
+                        <div class="s-sub">Completed</div>
+                    </div>
+                    <div class="stat-card s-rejected">
+                        <div class="stat-card-icon"><i data-lucide="x-circle" style="width:20px;height:20px"></i></div>
+                        <div class="s-label">Rejected</div>
+                        <div class="s-num" id="stat-rejected">–</div>
+                        <div class="s-sub">Not processed</div>
+                    </div>
+                </div>
+
+                <div class="dash-recent">
+                    <div class="card">
+                        <div class="section-head">
+                            <h2>Recent Requests</h2>
+                            <button class="btn btn-ghost btn-sm" onclick="showAppPage('requests')">View All →</button>
+                        </div>
+                        <div class="recent-list">
+                            <!-- rendered by JS -->
+                        </div>
+                    </div>
+
+                    <div class="card activity-card">
+                        <div class="section-head">
+                            <h2>Activity</h2>
+                        </div>
+                        <div id="activity-feed" style="color:var(--text3);font-size:13px">
+                            Loading activity…
+                        </div>
+                    </div>
+
+                    <div class="card announcements-card">
+                        <div class="section-head">
+                            <h2>Announcements</h2>
+                            <span class="section-tag">Latest school updates</span>
+                        </div>
+                        <div id="dashboard-announcements" class="announcements-list">
+                            <div class="announcement-empty">Loading announcements…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ REQUESTS LIST ══ -->
+            <div id="app-requests" class="app-section hidden">
+                <div class="page-header">
+                    <h1>My Requests</h1>
+                    <p>Track and manage all your submitted requests.</p>
+                </div>
+
+                <div class="filters-bar">
+                    <div class="search-box">
+                        <span class="search-icon"><i data-lucide="search" class="icon-sm"></i></span>
+                        <input type="text" placeholder="Search by subject or keyword…" oninput="filterRequests()"
+                            id="search-req">
+                    </div>
+                    <select class="filter-select" onchange="filterRequests()" id="filter-status">
+                        <option value="">All Status</option>
+                        <option>Pending</option>
+                        <option>In Progress</option>
+                        <option>Resolved</option>
+                        <option>Rejected</option>
+                    </select>
+                    <select class="filter-select" onchange="filterRequests()" id="filter-type">
+                        <option value="">All Types</option>
+                        <option>Concern</option>
+                        <option>Appointment</option>
+                        <option>Inquiry</option>
+                    </select>
+                    <select class="filter-select" onchange="filterRequests()" id="filter-sort">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="showAppPage('create')">+ New Request</button>
+                </div>
+
+                <div class="requests-table">
+                    <div class="table-head">
+                        <div>#</div>
+                        <div>Type</div>
+                        <div>Subject</div>
+                        <div>Status</div>
+                        <div>Created</div>
+                        <div>Updated</div>
+                        <div>Actions</div>
+                    </div>
+                    <div id="requests-body">
+                        <!-- rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ CREATE REQUEST ══ -->
+            <div id="app-create" class="app-section hidden">
+                <div class="page-header">
+                    <div class="breadcrumb">
+                        <span onclick="showAppPage('requests')">My Requests</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span>New Request</span>
+                    </div>
+                    <h1>Create New Request</h1>
+                    <p>Fill in the details below. All fields marked with * are required.</p>
+                </div>
+
+                <div class="tabs-row">
+                    <button class="tab-btn active" id="tab-concern" onclick="setTab('concern')"><i
+                            data-lucide="alert-triangle" class="icon-xs"></i> Concern</button>
+                    <button class="tab-btn" id="tab-appointment" onclick="setTab('appointment')"><i
+                            data-lucide="calendar" class="icon-xs"></i> Appointment</button>
+                    <button class="tab-btn" id="tab-inquiry" onclick="setTab('inquiry')"><i data-lucide="message-circle"
+                            class="icon-xs"></i> Inquiry</button>
+                </div>
+
+                <div class="card">
+                    <div class="form-group">
+                        <label>Subject *</label>
+                        <input type="text" id="cr-subject" placeholder="Brief title of your request">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select id="cr-category">
+                                <option value="">Select category</option>
+                                <option>Enrollment</option>
+                                <option>Grades</option>
+                                <option>Financial</option>
+                                <option>Guidance</option>
+                                <option>Others</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="appt-mode-group" style="display:none">
+                            <label>Mode</label>
+                            <select id="cr-mode">
+                                <option>Online</option>
+                                <option>In-person</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="appt-fields" style="display:none">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Preferred Date</label>
+                                <input type="date" id="cr-date">
+                            </div>
+                            <div class="form-group">
+                                <label>Preferred Time</label>
+                                <select id="cr-time">
+                                    <option>Morning (8AM – 12NN)</option>
+                                    <option>Afternoon (1PM – 5PM)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="cr-desc" rows="5" maxlength="1000" placeholder="Describe your request in detail…"
+                            oninput="updateCharCount()"></textarea>
+                        <div class="char-counter" id="char-count">0 / 1000</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Attachments (optional)</label>
+                        <div class="attachment-area" onclick="document.getElementById('file-input').click()">
+                            <div style="font-size:28px;margin-bottom:8px"><i data-lucide="paperclip"
+                                    class="icon-xl"></i></div>
+                            <p><span>Click to upload</span> or drag and drop files here</p>
+                            <p style="font-size:12px;margin-top:4px">PNG, JPG, PDF up to 10MB each</p>
+                            <input type="file" id="file-input" multiple style="display:none" onchange="showFiles(this)">
+                        </div>
+                        <div id="file-list" style="margin-top:8px"></div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-ghost" onclick="showAppPage('requests')">Cancel</button>
+                        <button class="btn btn-secondary" onclick="showToast('Draft saved!')">Save Draft</button>
+                        <button class="btn btn-primary" onclick="submitRequest()">Submit Request →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ REQUEST DETAILS ══ -->
+            <div id="app-details" class="app-section hidden">
+                <div class="page-header">
+                    <div class="breadcrumb">
+                        <span onclick="showAppPage('requests')">My Requests</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span id="det-type-label">Concern</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span id="det-subject-crumb">Details</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <h1 id="det-subject-title">Request Subject</h1>
+                        <span class="badge" id="det-status-badge"></span>
+                    </div>
+                </div>
+
+                <div class="details-grid">
+                    <div>
+                        <div class="card request-info-card">
+                            <div class="info-row"><span class="key">Type</span><span class="val"
+                                    id="det-type">Concern</span></div>
+                            <div class="info-row"><span class="key">Category</span><span class="val"
+                                    id="det-category">Enrollment</span></div>
+                            <div class="info-row"><span class="key">Status</span><span class="val"
+                                    id="det-status">Pending</span></div>
+                            <div class="info-row"><span class="key">Created</span><span class="val"
+                                    id="det-created">–</span></div>
+                            <div class="info-row"><span class="key">Last Updated</span><span class="val"
+                                    id="det-updated">–</span></div>
+                        </div>
+
+                        <div class="card message-card">
+                            <div
+                                style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">
+                                Your Message</div>
+                            <div class="message-content" id="det-desc">Loading…</div>
+                            <div class="attachments-list" id="det-attachments"></div>
+                        </div>
+
+                        <div class="card" id="det-admin-note-card" style="display:none">
+                            <div class="admin-note-label">Admin Response</div>
+                            <div class="admin-note" id="det-admin-note"></div>
+                        </div>
+
+                        <div class="details-actions" id="det-actions">
+                            <!-- rendered by JS -->
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="card">
+                            <div style="font-size:14px;font-weight:700;margin-bottom:16px">Request Timeline</div>
+                            <div class="timeline" id="det-timeline">
+                                <!-- rendered by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ EDIT REQUEST ══ -->
+            <div id="app-edit" class="app-section hidden">
+                <div class="page-header">
+                    <div class="breadcrumb">
+                        <span onclick="showAppPage('requests')">My Requests</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span onclick="showDetails(currentDetailId)">Details</span>
+                        <span style="color:var(--text3)">›</span>
+                        <span>Edit</span>
+                    </div>
+                    <h1>Edit Request</h1>
+                </div>
+
+                <div class="edit-banner">
+                    ⚠ You can only edit this request while its status is <strong>Pending</strong>.
+                </div>
+
+                <div class="card">
+                    <div class="form-group">
+                        <label>Subject *</label>
+                        <input type="text" id="edit-subject" placeholder="Brief title of your request">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select id="edit-category">
+                                <option>Enrollment</option>
+                                <option>Grades</option>
+                                <option>Financial</option>
+                                <option>Guidance</option>
+                                <option>Others</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="edit-desc" rows="6" maxlength="1000" oninput="updateEditCharCount()"></textarea>
+                        <div class="char-counter" id="edit-char-count">0 / 1000</div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-ghost" onclick="showDetails(currentDetailId)">Cancel</button>
+                        <button class="btn btn-primary" onclick="saveEdit()">Save Changes →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PROFILE ══ -->
+            <div id="app-profile" class="app-section hidden">
+                <div class="page-header">
+                    <h1>My Profile</h1>
+                    <p>View and update your account information.</p>
+                </div>
+
+                <div class="profile-layout">
+
+                    <!-- LEFT: Avatar + summary -->
+                    <div class="profile-left">
+                        <div class="card profile-avatar-card">
+                            <div class="avatar-upload-wrap"
+                                onclick="document.getElementById('avatar-file-input').click()"
+                                title="Click to change photo">
+                                <div class="profile-avatar-lg" id="prof-avatar-display">--</div>
+                                <img id="prof-avatar-img" src="" alt="Profile photo"
+                                    style="display:none;width:88px;height:88px;border-radius:20px;object-fit:cover;box-shadow:0 8px 24px rgba(59,130,246,0.3);">
+                                <div class="avatar-upload-overlay">📷</div>
+                                <input type="file" id="avatar-file-input"
+                                    accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none"
+                                    onchange="uploadAvatar(this)">
+                            </div>
+                            <div class="profile-display-name" id="prof-display-name">—</div>
+                            <div class="profile-display-meta" id="prof-display-meta">—</div>
+                            <div class="profile-display-email" id="prof-display-email">—</div>
+                            <div style="font-size:11px;color:var(--text3);margin-top:8px">Click avatar to change photo
+                            </div>
+                        </div>
+
+                        <div class="card profile-stats-card">
+                            <div class="profile-stat-row">
+                                <span class="profile-stat-label">Total Requests</span>
+                                <span class="profile-stat-val" id="prof-stat-total">–</span>
+                            </div>
+                            <div class="profile-stat-row">
+                                <span class="profile-stat-label">Pending</span>
+                                <span class="profile-stat-val" style="color:var(--yellow)"
+                                    id="prof-stat-pending">–</span>
+                            </div>
+                            <div class="profile-stat-row">
+                                <span class="profile-stat-label">Resolved</span>
+                                <span class="profile-stat-val" style="color:var(--green)"
+                                    id="prof-stat-resolved">–</span>
+                            </div>
+                            <div class="profile-stat-row">
+                                <span class="profile-stat-label">In Progress</span>
+                                <span class="profile-stat-val" style="color:var(--accent)"
+                                    id="prof-stat-progress">–</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Edit form -->
+                    <div class="profile-right">
+
+                        <!-- Account Info -->
+                        <div class="card" style="margin-bottom:20px">
+                            <div class="profile-section-head">
+                                <div>
+                                    <div style="font-size:15px;font-weight:700">Account Information</div>
+                                    <div style="font-size:12px;color:var(--text3);margin-top:2px">Your personal details
+                                        on record</div>
+                                </div>
+                                <button class="btn btn-secondary btn-sm" id="prof-edit-btn"
+                                    onclick="toggleProfileEdit()"><i data-lucide="pencil" class="icon-xs"></i>
+                                    Edit</button>
+                            </div>
+
+                            <div id="prof-view-mode">
+                                <div class="info-row"><span class="key">Full Name</span><span class="val"
+                                        id="prof-view-name">—</span></div>
+                                <div class="info-row"><span class="key">Student No.</span><span class="val"
+                                        id="prof-view-studno">—</span></div>
+                                <div class="info-row"><span class="key">Year Level</span><span class="val"
+                                        id="prof-view-year">—</span></div>
+                                <div class="info-row"><span class="key">Email</span><span class="val"
+                                        id="prof-view-email">—</span></div>
+                                <div class="info-row" style="border-bottom:none"><span class="key">Member
+                                        Since</span><span class="val" id="prof-view-since">—</span></div>
+                            </div>
+
+                            <div id="prof-edit-mode" class="hidden">
+                                <div class="form-group">
+                                    <label>Full Name</label>
+                                    <input type="text" id="prof-edit-name" placeholder="Your full name">
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Student No.</label>
+                                        <input type="text" id="prof-edit-studno" placeholder="8-digit student number"
+                                            maxlength="8">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Year Level</label>
+                                        <select id="prof-edit-year">
+                                            <option value="">Select year</option>
+                                            <option>1st Year</option>
+                                            <option>2nd Year</option>
+                                            <option>3rd Year</option>
+                                            <option>4th Year</option>
+                                            <option>5th Year</option>
+                                            <option>Graduate</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Email Address</label>
+                                    <input type="email" id="prof-edit-email" placeholder="Your email" disabled
+                                        style="opacity:0.5;cursor:not-allowed">
+                                    <div class="hint" style="font-size:11px;color:var(--text3);margin-top:4px"><i
+                                            data-lucide="alert-triangle" class="icon-xs"
+                                            style="vertical-align:middle"></i> Email
+                                        cannot be changed here. Contact support.</div>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-ghost" onclick="cancelProfileEdit()">Cancel</button>
+                                    <button class="btn btn-primary" onclick="saveProfile()">Save Changes →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Change Password -->
+                        <div class="card" style="margin-bottom:20px">
+                            <div class="profile-section-head" style="margin-bottom:16px">
+                                <div>
+                                    <div style="font-size:15px;font-weight:700">Change Password</div>
+                                    <div style="font-size:12px;color:var(--text3);margin-top:2px">Update your login
+                                        credentials</div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>New Password</label>
+                                <div class="input-wrapper">
+                                    <input type="password" id="prof-new-pass" placeholder="Enter new password">
+                                    <button class="input-icon" type="button"
+                                        onclick="togglePwField('prof-new-pass', this)"><i data-lucide="eye"
+                                            class="icon-sm"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Confirm New Password</label>
+                                <div class="input-wrapper">
+                                    <input type="password" id="prof-confirm-pass" placeholder="Repeat new password">
+                                    <button class="input-icon" type="button"
+                                        onclick="togglePwField('prof-confirm-pass', this)"><i data-lucide="eye"
+                                            class="icon-sm"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn-primary" onclick="changePassword()">Update Password →</button>
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ── DELETE MODAL ── -->
+    <div class="modal-overlay hidden" id="delete-modal">
+        <div class="modal">
+            <h2><i data-lucide="trash-2" class="icon-md" style="vertical-align:middle"></i> Delete Request?</h2>
+            <p>This action <strong>cannot be undone</strong>. Your request and all associated data will be permanently
+                removed.</p>
+            <div class="delete-confirm-input">
+                <label>Type <code>DELETE</code> to confirm</label>
+                <input type="text" id="delete-confirm-input" placeholder="DELETE" oninput="checkDeleteConfirm()">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn btn-danger" id="confirm-delete-btn" disabled onclick="confirmDelete()">Delete
+                    Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── TOAST ── -->
+    <div id="toast" style="
+        position:fixed; bottom:24px; right:24px; z-index:9999;
+        background:var(--surface); border:1px solid var(--border);
+        border-radius:var(--radius-sm); padding:12px 20px;
+        font-size:13px; font-weight:600; color:var(--text);
+        box-shadow:var(--shadow); transform:translateY(80px);
+        transition:transform 0.3s; display:flex; align-items:center; gap:10px;
+    "></div>
+
+    <script src="supabase-config.js"></script>
+    <script src="dashboard-script.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>

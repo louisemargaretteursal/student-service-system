@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account — StudentHub</title>
+    <meta name="description"
+        content="Register for StudentHub to submit concerns, book appointments, and send inquiries.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-side">
+            <div class="auth-side-orb2"></div>
+            <div class="auth-side-content">
+                <a href="index.html" class="logo" style="margin-bottom:32px; text-decoration:none">
+                    <div class="logo-icon"><i data-lucide="graduation-cap" class="icon-logo"></i></div>
+                    Student<span style="color:var(--accent)">Hub</span>
+                </a>
+                <h2>Start your<br>journey here.</h2>
+                <p>Create your account to access all student services in one place.</p>
+                <ul class="auth-features">
+                    <li>Submit and track concerns easily</li>
+                    <li>Book appointments anytime</li>
+                    <li>Get direct answers to inquiries</li>
+                    <li>View real-time status updates</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="auth-form-side">
+            <div class="auth-form-wrap">
+                <div id="reg-form-wrap">
+                    <h1>Create Account</h1>
+                    <p class="sub">Already have one? <a href="login.html">Sign in instead</a></p>
+
+                    <div class="error-banner hidden" id="reg-error"><i data-lucide="alert-triangle"
+                            class="icon-inline"></i> Error</div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Student No.</label>
+                            <input type="text" id="reg-studno" placeholder="e.g. 20210001" maxlength="8"
+                                oninput="validateStudNo()">
+                            <div class="error-msg hidden" id="err-studno">Must be exactly 8 digits</div>
+                        </div>
+                        <div class="form-group">
+                            <label>Year Level</label>
+                            <select id="reg-year">
+                                <option value="">Select year</option>
+                                <option>1st Year</option>
+                                <option>2nd Year</option>
+                                <option>3rd Year</option>
+                                <option>4th Year</option>
+                                <option>5th Year</option>
+                                <option>Graduate</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="reg-name" placeholder="Juan Dela Cruz">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="reg-email" placeholder="student@university.edu.ph"
+                            oninput="validateEmail()">
+                        <div class="error-msg hidden" id="err-email">Enter a valid email address</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="reg-pass" placeholder="Create a strong password"
+                                oninput="checkStrength()">
+                            <button class="input-icon" onclick="togglePw('reg-pass', this)" type="button">
+                                <i data-lucide="eye" class="icon-sm"></i>
+                            </button>
+                        </div>
+                        <div class="strength-bar str-0" id="strength-bar">
+                            <div class="strength-seg"></div>
+                            <div class="strength-seg"></div>
+                            <div class="strength-seg"></div>
+                            <div class="strength-seg"></div>
+                        </div>
+                        <div class="strength-label" id="strength-label" style="color:var(--text3)">Enter a password
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="reg-confirm" placeholder="Repeat your password">
+                            <button class="input-icon" onclick="togglePw('reg-confirm', this)" type="button">
+                                <i data-lucide="eye" class="icon-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="reg-btn" style="width:100%;justify-content:center;padding:13px"
+                        onclick="doRegister()">Create Account →</button>
+                    <a href="index.html" class="btn btn-ghost"
+                        style="width:100%;justify-content:center;margin-top:8px;text-decoration:none">← Back to Home</a>
+                </div>
+
+                <div id="reg-success" class="success-screen hidden">
+                    <div class="success-icon"><i data-lucide="check-circle" class="icon-success"></i></div>
+                    <h2>Account Created!</h2>
+                    <p>Your account has been successfully registered. Please sign in to continue.</p>
+                    <a href="login.html" class="btn btn-primary btn-lg" style="text-decoration:none">Go to Login →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        lucide.createIcons();
+
+        function togglePw(id, btn) {
+            const input = document.getElementById(id);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.innerHTML = '<i data-lucide="eye-off" class="icon-sm"></i>';
+            } else {
+                input.type = 'password';
+                btn.innerHTML = '<i data-lucide="eye" class="icon-sm"></i>';
+            }
+            lucide.createIcons();
+        }
+
+        function validateStudNo() {
+            const input = document.getElementById('reg-studno');
+            const err = document.getElementById('err-studno');
+            if (input.value && !/^\d{8}$/.test(input.value)) {
+                input.classList.add('error'); err.classList.remove('hidden');
+            } else {
+                input.classList.remove('error'); err.classList.add('hidden');
+            }
+        }
+
+        function validateEmail() {
+            const input = document.getElementById('reg-email');
+            const err = document.getElementById('err-email');
+            if (input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) {
+                input.classList.add('error'); err.classList.remove('hidden');
+            } else {
+                input.classList.remove('error'); err.classList.add('hidden');
+            }
+        }
+
+        function checkStrength() {
+            const val = document.getElementById('reg-pass').value;
+            const bar = document.getElementById('strength-bar');
+            const label = document.getElementById('strength-label');
+            let score = 0;
+            if (val.length >= 8) score++;
+            if (/[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+            bar.className = 'strength-bar str-' + score;
+            const labels = ['Enter a password', 'Weak', 'Fair', 'Good', 'Strong'];
+            const colors = ['var(--text3)', 'var(--red)', 'var(--orange)', 'var(--yellow)', 'var(--green)'];
+            label.textContent = labels[score];
+            label.style.color = colors[score];
+        }
+
+        async function doRegister() {
+            const studno = document.getElementById('reg-studno').value.trim();
+            const year = document.getElementById('reg-year').value;
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+            const confirm = document.getElementById('reg-confirm').value;
+            const errorBanner = document.getElementById('reg-error');
+            const regBtn = document.getElementById('reg-btn');
+
+            errorBanner.classList.add('hidden');
+
+            if (!studno || !year || !name || !email || !pass || !confirm) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Please fill in all fields.';
+                errorBanner.classList.remove('hidden'); return;
+            }
+            if (!/^\d{8}$/.test(studno)) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Student number must be exactly 8 digits.';
+                errorBanner.classList.remove('hidden'); return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Please enter a valid email address.';
+                errorBanner.classList.remove('hidden'); return;
+            }
+            if (pass !== confirm) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Passwords do not match.';
+                errorBanner.classList.remove('hidden'); return;
+            }
+            if (pass.length < 8) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Password must be at least 8 characters long.';
+                errorBanner.classList.remove('hidden'); return;
+            }
+
+            regBtn.disabled = true;
+            regBtn.textContent = 'Creating account…';
+
+            try {
+                // Step 1: Create the auth user
+                const { data, error } = await supabase.auth.signUp({
+                    email: email,
+                    password: pass
+                });
+
+                console.log('SignUp response:', { data, error });
+
+                if (error) {
+                    errorBanner.textContent = '⚠ ' + error.message;
+                    errorBanner.classList.remove('hidden');
+                    regBtn.disabled = false;
+                    regBtn.textContent = 'Create Account →';
+                    return;
+                }
+
+                if (!data.user) {
+                    errorBanner.textContent = '⚠ Signup failed. Please try again.';
+                    errorBanner.classList.remove('hidden');
+                    regBtn.disabled = false;
+                    regBtn.textContent = 'Create Account →';
+                    return;
+                }
+
+                // Duplicate email detection (Supabase returns fake success)
+                if (data.user.identities && data.user.identities.length === 0) {
+                    errorBanner.textContent = '⚠ This email is already registered. Please sign in instead.';
+                    errorBanner.classList.remove('hidden');
+                    regBtn.disabled = false;
+                    regBtn.textContent = 'Create Account →';
+                    return;
+                }
+
+                // Step 2: Insert profile manually (no trigger needed)
+                const { error: profileError } = await supabase.from('profiles').upsert({
+                    id: data.user.id,
+                    full_name: name,
+                    email: email,
+                    student_no: studno,
+                    year_level: year,
+                    role: 'student'
+                }, { onConflict: 'id' });
+
+                if (profileError) {
+                    console.error('Profile insert error:', profileError);
+                    // Don't block the user — auth account was created successfully
+                    // Profile can be created on next login
+                }
+
+                document.getElementById('reg-form-wrap').classList.add('hidden');
+                document.getElementById('reg-success').classList.remove('hidden');
+
+            } catch (err) {
+                console.error('Registration error:', err);
+                errorBanner.textContent = '⚠ Connection error: ' + (err.message || 'Please check your internet and try again.');
+                errorBanner.classList.remove('hidden');
+                regBtn.disabled = false;
+                regBtn.textContent = 'Create Account →';
+            }
+        }
+    </script>
+</body>
+
+</html>
